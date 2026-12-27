@@ -1,6 +1,6 @@
 # MarketWatch API
 
-MarketWatch is a GraphQL API for tracking publicly traded companies, prices and personal watchlists. Phase 1 exposes a single liveness query and provides a local PostgreSQL environment.
+MarketWatch is a GraphQL API for tracking stocks, ETFs, prices and personal watchlists. The API exposes a liveness query. Phase 2 adds a market data client that can be exercised independently of GraphQL and PostgreSQL.
 
 ## Local development
 
@@ -39,6 +39,31 @@ A successful response confirms that the server can execute GraphQL. A database o
 2. Apollo uses GraphQL to parse the string and validate the requested fields against `src/graphql/schema.ts`. `Health` names the operation. The field inside the braces is `health` on the root type `Query`.
 3. The executor calls `resolvers.Query.health` from `src/graphql/resolvers.ts`. It returns `true`, which satisfies the schema's non-null Boolean type.
 4. GraphQL puts the value under `data.health`. Apollo sends that result as JSON. Try changing the operation to `query Health { alive: health }` to see the same resolver return its value under `data.alive`.
+
+## Market data search
+
+The shared contract and errors live in `src/market-data/`. Each provider gets its own directory so its client, HTTP handling and response mapping stay together.
+
+- `market-data.client.ts` defines the client interface and the shape of a search result.
+- `market-data.error.ts` defines the shared error class and codes.
+- `alpha-vantage/alpha-vantage.client.ts` validates the query and requests one [symbol search](https://www.alphavantage.co/documentation/#symbolsearch) per non-empty query.
+- `alpha-vantage/alpha-vantage.http.ts` builds the URL, checks HTTP status and reads the response body.
+- `alpha-vantage/alpha-vantage.search.ts` checks for provider notices, validates the JSON and maps eligible matches in provider order.
+
+Search maps `Equity` to `STOCK` and `ETF` to `ETF`. The US filter uses the provider's region field. Confirming a specific exchange will require additional listing data.
+
+The client preserves a valid symbol when Alpha Vantage sends the string `"null"` for its name. The returned name is then `null`. A successful search with no eligible matches returns an empty array. The client reports provider failures, quota limits, timeouts and invalid responses as errors. The five-second timeout covers the request and body read. There are no automatic retries.
+
+Run `npm test` to exercise the client with simulated responses. For an optional live check, add `ALPHA_VANTAGE_API_KEY` to your local `.env` using a [free API key](https://www.alphavantage.co/support/#api-key). Each search uses one request from the standard free quota of 25 per day.
+
+```sh
+npm run build
+node --env-file=.env --input-type=module <<'JS'
+import { AlphaVantageClient } from './dist/market-data/alpha-vantage/alpha-vantage.client.js';
+const client = new AlphaVantageClient(process.env.ALPHA_VANTAGE_API_KEY);
+console.table(await client.searchStocks('SPY'));
+JS
+```
 
 ## PostgreSQL and Prisma
 
