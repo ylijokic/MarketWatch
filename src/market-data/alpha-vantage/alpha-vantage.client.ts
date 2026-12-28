@@ -1,6 +1,7 @@
 import { requestAlphaVantage } from './alpha-vantage.http.js';
+import { parseQuoteResponse } from './alpha-vantage.quote.js';
 import { parseSearchResponse } from './alpha-vantage.search.js';
-import type { MarketDataClient, StockMatch } from '../market-data.client.js';
+import type { MarketDataClient, StockMatch, StockQuote } from '../market-data.client.js';
 
 // Implements the shared market data contract using Alpha Vantage.
 export class AlphaVantageClient implements MarketDataClient {
@@ -26,5 +27,20 @@ export class AlphaVantageClient implements MarketDataClient {
       this.request,
     );
     return parseSearchResponse(body);
+  }
+
+  // Retrieves the latest end-of-day quote for one stock or ETF.
+  async getQuote(symbol: string): Promise<StockQuote | null> {
+    const ticker = symbol.trim().toUpperCase();
+    if (!ticker) {
+      throw new RangeError('Stock symbol cannot be empty');
+    }
+
+    const body = await requestAlphaVantage(
+      this.apiKey,
+      { function: 'GLOBAL_QUOTE', symbol: ticker },
+      this.request,
+    );
+    return parseQuoteResponse(body, ticker);
   }
 }

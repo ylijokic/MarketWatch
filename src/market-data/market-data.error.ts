@@ -8,7 +8,7 @@ export type MarketDataErrorCode =
 // Gives callers a consistent error code across market data providers.
 export class MarketDataError extends Error {
   constructor(readonly code: MarketDataErrorCode) {
-    super(`Market data search failed: ${code}`);
+    super(`Market data request failed: ${code}`);
     this.name = 'MarketDataError';
   }
 }
