@@ -9,7 +9,9 @@
   "scripts": {
     "test": "npm run build && node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand",
     "start": "node --enable-source-maps --env-file-if-exists=.env dist/index.js",
+    "prebuild": "prisma generate --no-hints",
     "build": "tsc -p tsconfig.json",
+    "pretypecheck": "prisma generate --no-hints",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {
@@ -27,6 +29,8 @@
   },
   "dependencies": {
     "@apollo/server": "^6.0.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "graphql": "^17.1.0"
   }
 }

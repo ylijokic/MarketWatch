@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
 
 if (existsSync('.env')) {
   loadEnvFile();
@@ -8,5 +8,5 @@ if (existsSync('.env')) {
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  datasource: { url: env('DATABASE_URL') },
+  datasource: { url: process.env.DATABASE_URL },
 });

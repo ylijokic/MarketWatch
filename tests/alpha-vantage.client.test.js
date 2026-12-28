@@ -114,6 +114,6 @@ test('keeps the API key out of transport errors', async () => {
   });
   await expect(client.searchStocks('SPY')).rejects.toMatchObject({
     code: 'UNAVAILABLE',
-    message: 'Market data search failed: UNAVAILABLE',
+    message: 'Market data request failed: UNAVAILABLE',
   });
 });
