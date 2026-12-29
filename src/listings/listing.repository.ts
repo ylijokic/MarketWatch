@@ -1,13 +1,18 @@
-import type { PrismaClient } from '../generated/prisma/client.js';
-import type { Listing } from '../market-data/market-data.client.js';
+import type { Listing, PrismaClient } from '../generated/prisma/client.js';
+import type { Listing as ImportedListing } from '../market-data/market-data.client.js';
+import { rankedListingSearch } from './listing.queries.js';
 
 const BATCH_SIZE = 1_000;
 
-// Replaces the directory atomically so readers see a complete set of listings.
+// Reads the local directory and replaces it atomically during imports.
 export class ListingRepository {
   constructor(private readonly db: PrismaClient) {}
 
-  async replaceAll(listings: Listing[]): Promise<void> {
+  async search(query: string, limit: number): Promise<Listing[]> {
+    return this.db.$queryRaw<Listing[]>(rankedListingSearch(query, limit));
+  }
+
+  async replaceAll(listings: ImportedListing[]): Promise<void> {
     if (!listings.length) {
       throw new RangeError('Cannot replace the directory with an empty list');
     }

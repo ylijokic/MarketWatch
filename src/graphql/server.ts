@@ -1,7 +1,7 @@
 import { ApolloServer } from '@apollo/server';
-import { resolvers } from './resolvers.js';
+import { resolvers, type GraphQLContext } from './resolvers.js';
 import { typeDefs } from './schema.js';
 
-export function createServer(): ApolloServer {
-  return new ApolloServer({ typeDefs, resolvers });
+export function createServer(): ApolloServer<GraphQLContext> {
+  return new ApolloServer<GraphQLContext>({ typeDefs, resolvers });
 }

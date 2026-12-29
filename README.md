@@ -1,6 +1,6 @@
 # MarketWatch API
 
-MarketWatch tracks US stocks and ETFs. The GraphQL API currently exposes `health`. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
+MarketWatch tracks US stocks and ETFs. The GraphQL API exposes `health` and `searchStocks`. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
 
 ## Run locally
 
@@ -27,6 +27,18 @@ Expected response with or without PostgreSQL running
 {"data":{"health":true}}
 ```
 
+## Search stocks and ETFs
+
+After importing listings, search by ticker or name. The query reads PostgreSQL without contacting Alpha Vantage or saving stocks.
+
+```sh
+curl -sS http://127.0.0.1:4000/ \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"query FindStocks($query: String!) { searchStocks(query: $query) { symbol name type exchange currency } }","variables":{"query":"SPY"}}'
+```
+
+Search ignores case and surrounding whitespace. It returns up to 20 listings, ordered by exact ticker, ticker prefix, then name substring. Ties sort by ticker. Names can be null. Blank input returns `BAD_USER_INPUT` and no matches return an empty list.
+
 ## Set up PostgreSQL and import listings
 
 Choose one PostgreSQL 16 setup.
@@ -50,7 +62,7 @@ npm run typecheck
 npm test
 ```
 
-The tests mock Alpha Vantage. To include repository tests, set `TEST_DATABASE_URL` to a separate PostgreSQL database. With the default Compose settings, create it once and run:
+The tests mock Alpha Vantage. To include PostgreSQL tests for stock persistence and search ranking, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
 
 ```sh
 docker compose exec postgres createdb -U marketwatch marketwatch_test
