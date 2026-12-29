@@ -1,7 +1,8 @@
 import { requestAlphaVantage } from './alpha-vantage.http.js';
+import { parseListingResponse } from './alpha-vantage.listings.js';
 import { parseQuoteResponse } from './alpha-vantage.quote.js';
 import { parseSearchResponse } from './alpha-vantage.search.js';
-import type { MarketDataClient, StockMatch, StockQuote } from '../market-data.client.js';
+import type { ListingDirectory, MarketDataClient, StockMatch, StockQuote } from '../market-data.client.js';
 
 // Implements the shared market data contract using Alpha Vantage.
 export class AlphaVantageClient implements MarketDataClient {
@@ -12,6 +13,16 @@ export class AlphaVantageClient implements MarketDataClient {
     if (!apiKey.trim()) {
       throw new Error('ALPHA_VANTAGE_API_KEY is required');
     }
+  }
+
+  // Downloads the active US listing directory in a single request.
+  async getActiveListings(): Promise<ListingDirectory> {
+    const body = await requestAlphaVantage(
+      this.apiKey,
+      { function: 'LISTING_STATUS', state: 'active' },
+      this.request,
+    );
+    return parseListingResponse(body);
   }
 
   // Validates a ticker or company name and requests matching stocks and ETFs.

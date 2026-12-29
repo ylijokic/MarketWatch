@@ -1,3 +1,16 @@
+export interface Listing {
+  symbol: string;
+  name: string | null;
+  exchange: string;
+  type: 'STOCK' | 'ETF';
+  currency: 'USD';
+}
+
+export interface ListingDirectory {
+  listings: Listing[];
+  skippedSymbols: string[];
+}
+
 export interface StockMatch {
   symbol: string;
   name: string | null;
