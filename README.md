@@ -1,6 +1,6 @@
 # MarketWatch API
 
-MarketWatch tracks US stocks and ETFs. The GraphQL API exposes `health` and `searchStocks`. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
+MarketWatch tracks US stocks and ETFs. The GraphQL API exposes `health`, `searchStocks` and `stock`. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
 
 ## Run locally
 
@@ -38,6 +38,16 @@ curl -sS http://127.0.0.1:4000/ \
 ```
 
 Search ignores case and surrounding whitespace. It returns up to 20 listings, ordered by exact ticker, ticker prefix, then name substring. Ties sort by ticker. Names can be null. Blank input returns `BAD_USER_INPUT` and no matches return an empty list.
+
+## Look up a saved stock
+
+`stock` reads the saved records in `Stock` by ticker. It ignores case and surrounding whitespace. A listing that has yet to be saved returns `{"data":{"stock":null}}`. A malformed ticker returns `BAD_USER_INPUT`.
+
+```sh
+curl -sS http://127.0.0.1:4000/ \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"query StockDetails($symbol: String!) { stock(symbol: $symbol) { id symbol name type currency } }","variables":{"symbol":"SPY"}}'
+```
 
 ## Set up PostgreSQL and import listings
 
