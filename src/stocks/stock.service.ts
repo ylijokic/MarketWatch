@@ -5,12 +5,21 @@ import type { StockRepository } from './stock.repository.js';
 const SEARCH_LIMIT = 20;
 
 export class InvalidStockInputError extends Error {}
+export class StockNotFoundError extends Error {}
 
-// Searches the active directory and looks up saved stocks by ticker.
+function normalizeTicker(symbol: string): string {
+  const ticker = symbol.trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9./-]*$/.test(ticker)) {
+    throw new InvalidStockInputError('Enter a valid stock or ETF ticker.');
+  }
+  return ticker.toUpperCase();
+}
+
+// Searches the active directory and manages saved stocks by ticker.
 export class StockService {
   constructor(
-    private readonly listings: Pick<ListingRepository, 'search'>,
-    private readonly stocks: Pick<StockRepository, 'findBySymbol'>,
+    private readonly listings: Pick<ListingRepository, 'search' | 'findBySymbol'>,
+    private readonly stocks: Pick<StockRepository, 'findBySymbol' | 'save'>,
   ) {}
 
   async searchStocks(query: string): Promise<Listing[]> {
@@ -25,10 +34,21 @@ export class StockService {
   }
 
   async getStock(symbol: string): Promise<Stock | null> {
-    const ticker = symbol.trim();
-    if (!/^[A-Za-z0-9][A-Za-z0-9./-]*$/.test(ticker)) {
-      throw new InvalidStockInputError('Enter a valid stock or ETF ticker.');
+    return this.stocks.findBySymbol(normalizeTicker(symbol));
+  }
+
+  // Reuse saved stocks even if the ticker has since left the active directory.
+  async saveStock(symbol: string): Promise<Stock> {
+    const ticker = normalizeTicker(symbol);
+    const existing = await this.stocks.findBySymbol(ticker);
+    if (existing) {
+      return existing;
     }
-    return this.stocks.findBySymbol(ticker);
+
+    const listing = await this.listings.findBySymbol(ticker);
+    if (!listing) {
+      throw new StockNotFoundError('No active US stock or ETF matches this ticker.');
+    }
+    return this.stocks.save({ ...listing, region: 'United States' });
   }
 }

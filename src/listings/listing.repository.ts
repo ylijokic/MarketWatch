@@ -8,6 +8,10 @@ const BATCH_SIZE = 1_000;
 export class ListingRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  async findBySymbol(symbol: string): Promise<Listing | null> {
+    return this.db.listing.findUnique({ where: { symbol } });
+  }
+
   async search(query: string, limit: number): Promise<Listing[]> {
     return this.db.$queryRaw<Listing[]>(rankedListingSearch(query, limit));
   }

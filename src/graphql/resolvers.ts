@@ -1,18 +1,21 @@
 import { GraphQLError } from 'graphql';
 import type { Listing, Stock } from '../generated/prisma/client.js';
-import { InvalidStockInputError, type StockService } from '../stocks/stock.service.js';
+import { InvalidStockInputError, StockNotFoundError, type StockService } from '../stocks/stock.service.js';
 
 export interface GraphQLContext {
   stockService: StockService;
 }
 
 // Expose validation errors while keeping database details out of GraphQL responses.
-async function resolveStockQuery<T>(query: Promise<T>, failureMessage: string): Promise<T> {
+async function resolveStockOperation<T>(operation: Promise<T>, failureMessage: string): Promise<T> {
   try {
-    return await query;
+    return await operation;
   } catch (error) {
     if (error instanceof InvalidStockInputError) {
       throw new GraphQLError(error.message, { extensions: { code: 'BAD_USER_INPUT' } });
+    }
+    if (error instanceof StockNotFoundError) {
+      throw new GraphQLError(error.message, { extensions: { code: 'STOCK_NOT_FOUND' } });
     }
     throw new GraphQLError(failureMessage, { extensions: { code: 'INTERNAL_SERVER_ERROR' } });
   }
@@ -25,7 +28,7 @@ export const resolvers = {
       _parent: unknown,
       { query }: { query: string },
       { stockService }: GraphQLContext,
-    ): Promise<Listing[]> => resolveStockQuery(
+    ): Promise<Listing[]> => resolveStockOperation(
       stockService.searchStocks(query),
       'Stock search is unavailable.',
     ),
@@ -33,9 +36,19 @@ export const resolvers = {
       _parent: unknown,
       { symbol }: { symbol: string },
       { stockService }: GraphQLContext,
-    ): Promise<Stock | null> => resolveStockQuery(
+    ): Promise<Stock | null> => resolveStockOperation(
       stockService.getStock(symbol),
       'Stock lookup is unavailable.',
+    ),
+  },
+  Mutation: {
+    saveStock: (
+      _parent: unknown,
+      { symbol }: { symbol: string },
+      { stockService }: GraphQLContext,
+    ): Promise<Stock> => resolveStockOperation(
+      stockService.saveStock(symbol),
+      'Unable to save stock.',
     ),
   },
 };

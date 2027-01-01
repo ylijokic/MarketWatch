@@ -28,4 +28,9 @@ export const typeDefs = `
     """Look up a saved stock or ETF by ticker. Returns null if it has not been saved."""
     stock(symbol: String!): Stock
   }
+
+  type Mutation {
+    """Save an exact ticker from the US listing directory or return the existing stock."""
+    saveStock(symbol: String!): Stock!
+  }
 `;

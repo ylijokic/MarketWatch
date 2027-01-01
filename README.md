@@ -1,6 +1,6 @@
 # MarketWatch API
 
-MarketWatch tracks US stocks and ETFs. The GraphQL API exposes `health`, `searchStocks` and `stock`. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
+MarketWatch tracks US stocks and ETFs. The GraphQL API supports searching, saving and looking up stocks. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
 
 ## Run locally
 
@@ -39,7 +39,17 @@ curl -sS http://127.0.0.1:4000/ \
 
 Search ignores case and surrounding whitespace. It returns up to 20 listings, ordered by exact ticker, ticker prefix, then name substring. Ties sort by ticker. Names can be null. Blank input returns `BAD_USER_INPUT` and no matches return an empty list.
 
-## Look up a saved stock
+## Save and look up a stock
+
+Save an exact ticker from the imported directory. Repeating the mutation returns the existing stock with the same ID. The record is shared across users.
+
+```sh
+curl -sS http://127.0.0.1:4000/ \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"mutation SaveStock($symbol: String!) { saveStock(symbol: $symbol) { id symbol name type currency } }","variables":{"symbol":"SPY"}}'
+```
+
+The mutation returns `STOCK_NOT_FOUND` if a valid ticker is missing from both `Stock` and `Listing`. A malformed ticker returns `BAD_USER_INPUT`.
 
 `stock` reads the saved records in `Stock` by ticker. It ignores case and surrounding whitespace. A listing that has yet to be saved returns `{"data":{"stock":null}}`. A malformed ticker returns `BAD_USER_INPUT`.
 
@@ -72,7 +82,7 @@ npm run typecheck
 npm test
 ```
 
-The tests mock Alpha Vantage. To include PostgreSQL tests for stock persistence and search ranking, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
+The tests mock Alpha Vantage. To include PostgreSQL tests for stock persistence, search ranking and GraphQL saves, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
 
 ```sh
 docker compose exec postgres createdb -U marketwatch marketwatch_test
