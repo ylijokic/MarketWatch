@@ -29,8 +29,18 @@ export const typeDefs = `
     stock(symbol: String!): Stock
   }
 
+  type PriceRefresh {
+    symbol: String!
+    from: String!
+    to: String!
+    barsFetched: Int!
+    rowsChanged: Int!
+  }
+
   type Mutation {
     """Save an exact ticker from the US listing directory or return the existing stock."""
     saveStock(symbol: String!): Stock!
+    """Refresh unadjusted daily prices for a saved stock or ETF through the last completed session."""
+    refreshPrices(symbol: String!): PriceRefresh!
   }
 `;

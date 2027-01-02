@@ -4,15 +4,17 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// Rejects malformed JSON and non-object responses before provider-specific validation.
-export function parseJsonObject(body: string): Record<string, unknown> {
-  let payload: unknown;
+// Rejects malformed JSON before provider-specific validation.
+export function parseJson(body: string): unknown {
   try {
-    payload = JSON.parse(body);
+    return JSON.parse(body);
   } catch {
     throw new MarketDataError('INVALID_RESPONSE');
   }
+}
 
+export function parseJsonObject(body: string): Record<string, unknown> {
+  const payload = parseJson(body);
   if (!isRecord(payload)) {
     throw new MarketDataError('INVALID_RESPONSE');
   }

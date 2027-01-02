@@ -8,6 +8,15 @@ const BATCH_SIZE = 500;
 export class PriceHistoryRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  async latestTradingDate(stockId: number): Promise<string | null> {
+    const latest = await this.db.priceHistory.findFirst({
+      where: { stockId },
+      orderBy: { tradingDate: 'desc' },
+      select: { tradingDate: true },
+    });
+    return latest ? latest.tradingDate.toISOString().slice(0, 10) : null;
+  }
+
   async saveBars(stock: Pick<Stock, 'id' | 'symbol'>, bars: readonly DailyBar[]): Promise<number> {
     if (!bars.length) {
       return 0;

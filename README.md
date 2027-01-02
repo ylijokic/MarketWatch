@@ -59,23 +59,19 @@ curl -sS http://127.0.0.1:4000/ \
   -d '{"query":"query StockDetails($symbol: String!) { stock(symbol: $symbol) { id symbol name type currency } }","variables":{"symbol":"SPY"}}'
 ```
 
-## Read daily prices
+## Refresh daily prices
 
-Set `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` in `.env`. The [Alpaca client](src/market-data/alpaca/alpaca.client.ts) fetches unadjusted daily OHLCV from the consolidated US feed. Supply an inclusive date range of completed sessions. Dates use New York time. Prices and volume are strings.
+Set `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` in `.env`, restart the API and save the ticker first. The first refresh imports a year of unadjusted daily OHLCV from Alpaca. Later refreshes include the last stored session to pick up corrections.
 
 ```sh
-npm run build
-node --env-file=.env --input-type=module <<'JS'
-import { AlpacaClient } from './dist/market-data/alpaca/alpaca.client.js';
-const client = new AlpacaClient(process.env.ALPACA_API_KEY_ID, process.env.ALPACA_API_SECRET_KEY);
-const bars = await client.getDailyBars(['SPY'], '2026-01-01', '2026-12-31');
-console.log(bars.length, bars.at(-1));
-JS
+curl -sS http://127.0.0.1:4000/ \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"mutation RefreshPrices($symbol: String!) { refreshPrices(symbol: $symbol) { symbol from to barsFetched rowsChanged } }","variables":{"symbol":"SPY"}}'
 ```
 
-This example calls Alpaca directly. The client follows page tokens and rejects the entire request if a page fails.
+The inclusive `from` and `to` dates describe the requested window. The [Alpaca calendar](https://docs.alpaca.markets/us/reference/legacycalendar) supplies New York closing times, including early closes. The refresh waits 15 minutes after closing for the free SIP feed.
 
-The [price history repository](src/prices/price-history.repository.ts) saves bars for one stock in a transaction. It returns the number of rows inserted or corrected. Replaying identical data returns zero. The GraphQL refresh and history operations are pending.
+`barsFetched` counts provider results. `rowsChanged` counts inserts and corrections committed by the [price history repository](src/prices/price-history.repository.ts). Repeating the refresh with identical data returns zero changes. An unsaved ticker returns `STOCK_NOT_FOUND`.
 
 ## Set up PostgreSQL and import listings
 

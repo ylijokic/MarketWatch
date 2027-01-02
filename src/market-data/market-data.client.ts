@@ -38,6 +38,11 @@ export interface DailyPriceClient {
   getDailyBars(symbols: string[], from: string, to: string): Promise<DailyBar[]>;
 }
 
+// Resolves the latest completed US session available on the delayed feed.
+export interface TradingCalendar {
+  latestCompletedTradingDate(now: Date): Promise<string>;
+}
+
 // Defines the search and quote operations supported by the existing client.
 export interface MarketDataClient {
   searchStocks(query: string): Promise<StockMatch[]>;

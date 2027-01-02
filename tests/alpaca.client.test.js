@@ -53,6 +53,40 @@ test('returns an empty array for a successful response with no bars', async () =
 });
 
 test.each([
+  ['2026-12-24T18:14:59Z', '2026-12-23'],
+  ['2026-12-24T18:15:00Z', '2026-12-24'],
+  ['2026-12-26T19:00:00Z', '2026-12-24'],
+  ['2026-12-28T21:14:59Z', '2026-12-24'],
+  ['2026-12-28T21:15:00Z', '2026-12-28'],
+  ['2026-07-01T20:15:00Z', '2026-07-01'],
+])('selects the latest eligible session at %s', async (now, expected) => {
+  const sessions = [
+    { date: '2026-12-23', close: '16:00' },
+    { date: '2026-12-24', close: '13:00' },
+    { date: '2026-12-28', close: '16:00' },
+    { date: '2026-07-01', close: '16:00' },
+  ];
+  const request = jest.fn().mockResolvedValue(Response.json(sessions));
+  const client = new AlpacaClient('test-key', 'test-secret', request);
+  expect(await client.latestCompletedTradingDate(new Date(now))).toBe(expected);
+  const [url] = request.mock.calls[0];
+  expect(url.origin + url.pathname).toBe('https://paper-api.alpaca.markets/v2/calendar');
+  expect(url.searchParams.get('end')).toBe(now.slice(0, 10));
+});
+
+test('caps a same-day bars request at the free SIP cutoff', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-24T18:15:00Z') });
+  try {
+    const request = jest.fn().mockResolvedValue(page({}));
+    const client = new AlpacaClient('test-key', 'test-secret', request);
+    await client.getDailyBars(['SPY'], '2026-12-24', '2026-12-24');
+    expect(request.mock.calls[0][0].searchParams.get('end')).toBe('2026-12-24T18:00:00.000Z');
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test.each([
   [[], '2026-01-01', '2026-12-31'],
   [['SPY,EBAY'], '2026-01-01', '2026-12-31'],
   [['SPY'], '2026-02-29', '2026-12-31'],
