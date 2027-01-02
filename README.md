@@ -73,7 +73,9 @@ console.log(bars.length, bars.at(-1));
 JS
 ```
 
-This example calls Alpaca directly. The client follows page tokens and rejects the entire request if a page fails. Price storage and GraphQL history queries are pending.
+This example calls Alpaca directly. The client follows page tokens and rejects the entire request if a page fails.
+
+The [price history repository](src/prices/price-history.repository.ts) saves bars for one stock in a transaction. It returns the number of rows inserted or corrected. Replaying identical data returns zero. The GraphQL refresh and history operations are pending.
 
 ## Set up PostgreSQL and import listings
 
@@ -98,7 +100,7 @@ npm run typecheck
 npm test
 ```
 
-The tests mock Alpha Vantage and Alpaca. To include PostgreSQL tests for stock persistence, search ranking and GraphQL saves, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
+The tests mock Alpha Vantage and Alpaca. To include PostgreSQL tests for stock and price persistence, search ranking and GraphQL saves, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
 
 ```sh
 docker compose exec postgres createdb -U marketwatch marketwatch_test
