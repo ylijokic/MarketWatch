@@ -1,6 +1,7 @@
 import type { StockQuote } from '../market-data.client.js';
 import { MarketDataError } from '../market-data.error.js';
-import { isRecord, parseAlphaVantageResponse, readField } from './alpha-vantage.response.js';
+import { isRecord } from '../market-data.response.js';
+import { parseAlphaVantageResponse, readField } from './alpha-vantage.response.js';
 
 function readPrice(quote: Record<string, unknown>, key: string): string {
   const value = readField(quote, key);

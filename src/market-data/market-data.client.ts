@@ -19,10 +19,9 @@ export interface StockMatch {
   currency: string;
 }
 
-export interface StockQuote {
+export interface DailyBar {
   symbol: string;
   tradingDate: string;
-  price: string;
   open: string;
   high: string;
   low: string;
@@ -30,7 +29,16 @@ export interface StockQuote {
   volume: string;
 }
 
-// Defines the operations each market data provider must support.
+export interface StockQuote extends DailyBar {
+  price: string;
+}
+
+// Retrieves unadjusted daily bars for an inclusive range of completed trading days.
+export interface DailyPriceClient {
+  getDailyBars(symbols: string[], from: string, to: string): Promise<DailyBar[]>;
+}
+
+// Defines the search and quote operations supported by the existing client.
 export interface MarketDataClient {
   searchStocks(query: string): Promise<StockMatch[]>;
   getQuote(symbol: string): Promise<StockQuote | null>;

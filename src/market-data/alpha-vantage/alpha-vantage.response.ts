@@ -1,8 +1,5 @@
 import { MarketDataError } from '../market-data.error.js';
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { parseJsonObject } from '../market-data.response.js';
 
 export function readField(match: Record<string, unknown>, key: string): string {
   const value = match[key];
@@ -14,17 +11,7 @@ export function readField(match: Record<string, unknown>, key: string): string {
 
 // Validates a JSON response and detects provider notices before endpoint-specific parsing.
 export function parseAlphaVantageResponse(body: string): Record<string, unknown> {
-  let payload: unknown;
-  try {
-    payload = JSON.parse(body);
-  } catch {
-    throw new MarketDataError('INVALID_RESPONSE');
-  }
-
-  if (!isRecord(payload)) {
-    throw new MarketDataError('INVALID_RESPONSE');
-  }
-
+  const payload = parseJsonObject(body);
   // Alpha Vantage can return a quota notice in a successful HTTP response.
   const notice = payload['Note'] ?? payload['Information'];
   if (typeof notice === 'string') {

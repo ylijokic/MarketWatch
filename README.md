@@ -59,6 +59,22 @@ curl -sS http://127.0.0.1:4000/ \
   -d '{"query":"query StockDetails($symbol: String!) { stock(symbol: $symbol) { id symbol name type currency } }","variables":{"symbol":"SPY"}}'
 ```
 
+## Read daily prices
+
+Set `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` in `.env`. The [Alpaca client](src/market-data/alpaca/alpaca.client.ts) fetches unadjusted daily OHLCV from the consolidated US feed. Supply an inclusive date range of completed sessions. Dates use New York time. Prices and volume are strings.
+
+```sh
+npm run build
+node --env-file=.env --input-type=module <<'JS'
+import { AlpacaClient } from './dist/market-data/alpaca/alpaca.client.js';
+const client = new AlpacaClient(process.env.ALPACA_API_KEY_ID, process.env.ALPACA_API_SECRET_KEY);
+const bars = await client.getDailyBars(['SPY'], '2026-01-01', '2026-12-31');
+console.log(bars.length, bars.at(-1));
+JS
+```
+
+This example calls Alpaca directly. The client follows page tokens and rejects the entire request if a page fails. Price storage and GraphQL history queries are pending.
+
 ## Set up PostgreSQL and import listings
 
 Choose one PostgreSQL 16 setup.
@@ -82,7 +98,7 @@ npm run typecheck
 npm test
 ```
 
-The tests mock Alpha Vantage. To include PostgreSQL tests for stock persistence, search ranking and GraphQL saves, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
+The tests mock Alpha Vantage and Alpaca. To include PostgreSQL tests for stock persistence, search ranking and GraphQL saves, set `TEST_DATABASE_URL` to a separate database. With the default Compose settings, create it once and run:
 
 ```sh
 docker compose exec postgres createdb -U marketwatch marketwatch_test

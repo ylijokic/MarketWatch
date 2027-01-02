@@ -1,6 +1,7 @@
 import type { StockMatch } from '../market-data.client.js';
 import { MarketDataError } from '../market-data.error.js';
-import { isRecord, parseAlphaVantageResponse, readField } from './alpha-vantage.response.js';
+import { isRecord } from '../market-data.response.js';
+import { parseAlphaVantageResponse, readField } from './alpha-vantage.response.js';
 
 // Checks for provider errors and maps valid search results to US stocks and ETFs.
 export function parseSearchResponse(body: string): StockMatch[] {
