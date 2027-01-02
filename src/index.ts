@@ -16,13 +16,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const db = createDatabase(process.env.DATABASE_URL ?? '');
 const stockService = new StockService(new ListingRepository(db), new StockRepository(db));
 const { ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY } = process.env;
-const priceService = ALPACA_API_KEY_ID?.trim() && ALPACA_API_SECRET_KEY?.trim()
-  ? new PriceService(
-      stockService,
-      new PriceHistoryRepository(db),
-      new AlpacaClient(ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY),
-    )
+const alpaca = ALPACA_API_KEY_ID?.trim() && ALPACA_API_SECRET_KEY?.trim()
+  ? new AlpacaClient(ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY)
   : null;
+const priceService = new PriceService(stockService, new PriceHistoryRepository(db), alpaca);
 const { url } = await startStandaloneServer(createServer(), {
   listen: { host: '127.0.0.1', port },
   context: async () => ({ stockService, priceService }),

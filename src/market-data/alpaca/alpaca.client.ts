@@ -1,8 +1,9 @@
+import { parseCalendarDate } from '../calendar-date.js';
 import type { DailyBar, DailyPriceClient, TradingCalendar } from '../market-data.client.js';
 import { MarketDataError } from '../market-data.error.js';
 import { requestMarketData } from '../market-data.http.js';
 import { parseBarsPage } from './alpaca.bars.js';
-import { calendarWindow, isCalendarDate, latestCompletedSession, sipCutoff } from './alpaca.calendar.js';
+import { calendarWindow, latestCompletedSession, sipCutoff } from './alpaca.calendar.js';
 
 // Fetches unadjusted daily bars from Alpaca's consolidated US market feed.
 export class AlpacaClient implements DailyPriceClient, TradingCalendar {
@@ -32,7 +33,7 @@ export class AlpacaClient implements DailyPriceClient, TradingCalendar {
     if (!tickers.size || [...tickers].some(ticker => !/^[A-Z0-9][A-Z0-9./-]*$/.test(ticker))) {
       throw new RangeError('Provide at least one valid stock or ETF ticker.');
     }
-    if (!isCalendarDate(from) || !isCalendarDate(to) || from > to) {
+    if (!parseCalendarDate(from) || !parseCalendarDate(to) || from > to) {
       throw new RangeError('Provide an inclusive YYYY-MM-DD date range in ascending order.');
     }
 

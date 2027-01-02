@@ -1,12 +1,13 @@
 import { GraphQLError } from 'graphql';
 import type { Listing, Stock } from '../generated/prisma/client.js';
+import type { DailyBar } from '../market-data/market-data.client.js';
 import { MarketDataError } from '../market-data/market-data.error.js';
-import type { PriceRefresh, PriceService } from '../prices/price.service.js';
+import { InvalidPriceRangeError, type PriceRefresh, type PriceService } from '../prices/price.service.js';
 import { InvalidStockInputError, StockNotFoundError, type StockService } from '../stocks/stock.service.js';
 
 export interface GraphQLContext {
   stockService: StockService;
-  priceService: PriceService | null;
+  priceService: PriceService;
 }
 
 // Expose validation errors while keeping database details out of GraphQL responses.
@@ -14,7 +15,7 @@ async function resolveStockOperation<T>(operation: Promise<T>, failureMessage: s
   try {
     return await operation;
   } catch (error) {
-    if (error instanceof InvalidStockInputError) {
+    if (error instanceof InvalidStockInputError || error instanceof InvalidPriceRangeError) {
       throw new GraphQLError(error.message, { extensions: { code: 'BAD_USER_INPUT' } });
     }
     if (error instanceof StockNotFoundError) {
@@ -47,20 +48,24 @@ export const resolvers = {
       stockService.getStock(symbol),
       'Stock lookup is unavailable.',
     ),
+    priceHistory: (
+      _parent: unknown,
+      { symbol, from, to }: { symbol: string; from: string; to: string },
+      { priceService }: GraphQLContext,
+    ): Promise<DailyBar[]> => resolveStockOperation(
+      priceService.getPriceHistory(symbol, from, to),
+      'Price history is unavailable.',
+    ),
   },
   Mutation: {
     refreshPrices: (
       _parent: unknown,
       { symbol }: { symbol: string },
       { priceService }: GraphQLContext,
-    ): Promise<PriceRefresh> => {
-      if (!priceService) {
-        throw new GraphQLError('Price refresh is not configured.', {
-          extensions: { code: 'MARKET_DATA_UNAVAILABLE' },
-        });
-      }
-      return resolveStockOperation(priceService.refreshPrices(symbol), 'Unable to refresh prices.');
-    },
+    ): Promise<PriceRefresh> => resolveStockOperation(
+      priceService.refreshPrices(symbol),
+      'Unable to refresh prices.',
+    ),
     saveStock: (
       _parent: unknown,
       { symbol }: { symbol: string },

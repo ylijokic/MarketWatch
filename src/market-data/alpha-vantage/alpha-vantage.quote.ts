@@ -1,3 +1,4 @@
+import { parseCalendarDate } from '../calendar-date.js';
 import type { StockQuote } from '../market-data.client.js';
 import { MarketDataError } from '../market-data.error.js';
 import { isRecord } from '../market-data.response.js';
@@ -28,9 +29,7 @@ export function parseQuoteResponse(body: string, requestedSymbol: string): Stock
     throw new MarketDataError('INVALID_RESPONSE');
   }
 
-  // Date parsing can roll an invalid day into the next month, so check the round trip.
-  const date = new Date(`${tradingDate}T00:00:00Z`);
-  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== tradingDate) {
+  if (!parseCalendarDate(tradingDate)) {
     throw new MarketDataError('INVALID_RESPONSE');
   }
 

@@ -20,6 +20,16 @@ export const typeDefs = `
     currency: String!
   }
 
+  type DailyBar {
+    symbol: String!
+    tradingDate: String!
+    open: String!
+    high: String!
+    low: String!
+    close: String!
+    volume: String!
+  }
+
   type Query {
     """Whether the API can execute a GraphQL query."""
     health: Boolean!
@@ -27,6 +37,8 @@ export const typeDefs = `
     searchStocks(query: String!): [Listing!]!
     """Look up a saved stock or ETF by ticker. Returns null if it has not been saved."""
     stock(symbol: String!): Stock
+    """Read stored unadjusted daily bars in ascending order, including both YYYY-MM-DD endpoints."""
+    priceHistory(symbol: String!, from: String!, to: String!): [DailyBar!]!
   }
 
   type PriceRefresh {

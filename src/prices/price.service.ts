@@ -1,4 +1,5 @@
-import type { DailyPriceClient, TradingCalendar } from '../market-data/market-data.client.js';
+import { parseCalendarDate } from '../market-data/calendar-date.js';
+import type { DailyBar, DailyPriceClient, TradingCalendar } from '../market-data/market-data.client.js';
 import { MarketDataError } from '../market-data/market-data.error.js';
 import { StockNotFoundError, type StockService } from '../stocks/stock.service.js';
 import type { PriceHistoryRepository } from './price-history.repository.js';
@@ -11,6 +12,8 @@ export interface PriceRefresh {
   rowsChanged: number;
 }
 
+export class InvalidPriceRangeError extends Error {}
+
 function firstDayOfYearWindow(end: string): string {
   const start = new Date(`${end}T00:00:00Z`);
   start.setUTCDate(start.getUTCDate() + 1);
@@ -18,16 +21,32 @@ function firstDayOfYearWindow(end: string): string {
   return start.toISOString().slice(0, 10);
 }
 
-// Refresh one saved stock, including the last stored session to pick up corrections.
+// Reads stored history and coordinates price refreshes for saved stocks.
 export class PriceService {
   constructor(
     private readonly stocks: Pick<StockService, 'getStock'>,
-    private readonly history: Pick<PriceHistoryRepository, 'latestTradingDate' | 'saveBars'>,
-    private readonly provider: DailyPriceClient & TradingCalendar,
+    private readonly history: Pick<PriceHistoryRepository, 'findByDateRange' | 'latestTradingDate' | 'saveBars'>,
+    private readonly provider: (DailyPriceClient & TradingCalendar) | null,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
+  async getPriceHistory(symbol: string, from: string, to: string): Promise<DailyBar[]> {
+    const start = parseCalendarDate(from);
+    const end = parseCalendarDate(to);
+    if (!start || !end || start > end) {
+      throw new InvalidPriceRangeError('Provide valid YYYY-MM-DD dates with from on or before to.');
+    }
+    const stock = await this.stocks.getStock(symbol);
+    if (!stock) {
+      throw new StockNotFoundError('Save the stock before requesting its price history.');
+    }
+    return this.history.findByDateRange(stock, start, end);
+  }
+
   async refreshPrices(symbol: string): Promise<PriceRefresh> {
+    if (!this.provider) {
+      throw new MarketDataError('UNAVAILABLE');
+    }
     const stock = await this.stocks.getStock(symbol);
     if (!stock) {
       throw new StockNotFoundError('Save the stock before refreshing its prices.');

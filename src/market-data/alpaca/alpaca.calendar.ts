@@ -1,3 +1,4 @@
+import { parseCalendarDate } from '../calendar-date.js';
 import { MarketDataError } from '../market-data.error.js';
 import { isRecord, parseJson } from '../market-data.response.js';
 
@@ -13,14 +14,6 @@ const newYorkTime = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
   hourCycle: 'h23',
 });
-
-export function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-  const date = new Date(`${value}T00:00:00Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
-}
 
 // The free SIP feed requires an end time at least 15 minutes in the past.
 export function sipCutoff(now: Date): Date {
@@ -45,7 +38,7 @@ export function latestCompletedSession(body: string, now: Date): string {
   const cutoffTime = newYorkTime.format(cutoff);
   let latest: string | undefined;
   for (const session of sessions) {
-    if (!isRecord(session) || typeof session.date !== 'string' || !isCalendarDate(session.date)
+    if (!isRecord(session) || typeof session.date !== 'string' || !parseCalendarDate(session.date)
         || typeof session.close !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(session.close)) {
       throw new MarketDataError('INVALID_RESPONSE');
     }

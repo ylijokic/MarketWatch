@@ -1,6 +1,6 @@
 # MarketWatch API
 
-MarketWatch tracks US stocks and ETFs. The GraphQL API supports searching, saving and looking up stocks. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
+MarketWatch tracks US stocks and ETFs. The GraphQL API supports searching, saving and looking up stocks, refreshing prices and reading daily history. A separate command imports the active US listing directory from Alpha Vantage into PostgreSQL for local search.
 
 ## Run locally
 
@@ -72,6 +72,18 @@ curl -sS http://127.0.0.1:4000/ \
 The inclusive `from` and `to` dates describe the requested window. The [Alpaca calendar](https://docs.alpaca.markets/us/reference/legacycalendar) supplies New York closing times, including early closes. The refresh waits 15 minutes after closing for the free SIP feed.
 
 `barsFetched` counts provider results. `rowsChanged` counts inserts and corrections committed by the [price history repository](src/prices/price-history.repository.ts). Repeating the refresh with identical data returns zero changes. An unsaved ticker returns `STOCK_NOT_FOUND`.
+
+## Read price history
+
+After refreshing a saved ticker, query its stored daily bars. Both dates are inclusive and results run from oldest to newest. Prices and volume are strings to preserve precision. This query only needs PostgreSQL.
+
+```sh
+curl -sS http://127.0.0.1:4000/ \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"query PriceHistory($symbol: String!, $from: String!, $to: String!) { priceHistory(symbol: $symbol, from: $from, to: $to) { tradingDate open high low close volume } }","variables":{"symbol":"SPY","from":"2026-12-01","to":"2026-12-24"}}'
+```
+
+An empty range returns `[]`. An unsaved ticker returns `STOCK_NOT_FOUND`. Invalid or reversed `YYYY-MM-DD` dates return `BAD_USER_INPUT`.
 
 ## Set up PostgreSQL and import listings
 

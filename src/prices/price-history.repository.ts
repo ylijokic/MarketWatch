@@ -4,9 +4,26 @@ import { upsertDailyBars } from './price-history.queries.js';
 
 const BATCH_SIZE = 500;
 
-// Persists one stock's daily history atomically and reports the number of changed rows.
+// Reads and writes daily prices for a single saved stock.
 export class PriceHistoryRepository {
   constructor(private readonly db: PrismaClient) {}
+
+  async findByDateRange(stock: Pick<Stock, 'id' | 'symbol'>, from: Date, to: Date): Promise<DailyBar[]> {
+    const rows = await this.db.priceHistory.findMany({
+      where: { stockId: stock.id, tradingDate: { gte: from, lte: to } },
+      orderBy: { tradingDate: 'asc' },
+    });
+
+    return rows.map(row => ({
+      symbol: stock.symbol,
+      tradingDate: row.tradingDate.toISOString().slice(0, 10),
+      open: row.open.toString(),
+      high: row.high.toString(),
+      low: row.low.toString(),
+      close: row.close.toString(),
+      volume: row.volume.toString(),
+    }));
+  }
 
   async latestTradingDate(stockId: number): Promise<string | null> {
     const latest = await this.db.priceHistory.findFirst({

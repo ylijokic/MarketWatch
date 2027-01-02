@@ -42,7 +42,7 @@ test.each([['SP Y', 'BAD_USER_INPUT'], ['SPY', 'STOCK_NOT_FOUND']])(
 );
 
 test('returns a configuration error when Alpaca credentials are missing', async () => {
-  const result = await refresh(null, 'SPY');
+  const result = await refresh(new PriceService({}, {}, null), 'SPY');
   expect(result.errors[0].extensions.code).toBe('MARKET_DATA_UNAVAILABLE');
 });
 
